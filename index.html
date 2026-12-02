@@ -83,13 +83,13 @@ WWy1JV8CEjMPiDI+q8iNCiSfAKlOLSJLlF8CUmq4HLw5gHTR3+gCQJl6ACGx87t0bRd8DUsie+P6LhzV
     </div>
     <div class="flex-1 overflow-y-auto p-3 space-y-2" id="cart-items"></div>
     <div class="p-4 bg-cream border-t border-wood/20">
-      <div id="cart-vip" class="hidden items-center justify-between gap-2 text-xs font-bold bg-moss/10 text-moss rounded-lg px-2.5 py-1.5 mb-2"></div>
+      
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2 border-b border-wood/15" id="disc-chips"></div>
       <div class="flex justify-between text-sm"><span class="font-semibold">Tạm tính</span><span id="cart-subtotal" class="font-bold">0đ</span></div>
       <div id="disc-row" class="hidden justify-between text-sm text-red-700"><span class="font-semibold" id="disc-label"></span><span id="cart-disc" class="font-bold"></span></div>
       <div class="flex justify-between text-sm mb-2 pb-2 border-b border-wood/20"><span class="font-semibold">VAT (10%)</span><span id="cart-vat" class="font-bold">0đ</span></div>
       <div class="flex justify-between text-moss text-xl mb-3"><span class="font-extrabold">Tổng cộng</span><span id="cart-total" class="font-extrabold">0đ</span></div>
-      <button onclick="openPaymentModal()" class="w-full bg-moss text-cream py-3 rounded-xl font-bold text-lg active:scale-95 transition shadow-md"><i class="fa-solid fa-wallet mr-2"></i>Thanh toán</button>
+      <div id="cart-note" class="mt-3 mb-3"></div><button onclick="openBill()" class="w-full bg-moss text-cream py-3 rounded-xl font-bold text-lg active:scale-95 transition shadow-md"><i class="fa-solid fa-receipt mr-2"></i>Chốt đơn <span class="text-xs font-semibold opacity-80">• Confirm order</span></button>
     </div>
   </div>
 </section>
@@ -231,10 +231,6 @@ WWy1JV8CEjMPiDI+q8iNCiSfAKlOLSJLlF8CUmq4HLw5gHTR3+gCQJl6ACGx87t0bRd8DUsie+P6LhzV
           <p class="text-xs text-wood/60 font-medium mt-1.5">Hóa đơn được ghi nợ vào thẻ VIP của khách, thu sau trong tab VIP.</p>
         </div>
         <div id="dep-info" class="hidden mt-3 bg-white rounded-xl border border-moss/30 p-3 text-sm font-semibold"></div>
-        <div id="disc-note-wrap" class="hidden mt-4">
-          <label for="disc-note" class="block text-xs font-bold text-red-700 mb-1"><i class="fa-solid fa-tag mr-1"></i>Lý do giảm giá <span id="disc-note-pct" class="font-semibold"></span></label>
-          <textarea id="disc-note" rows="2" maxlength="200" class="w-full bg-white border border-wood/20 rounded-xl px-3 py-2 text-base font-medium" placeholder="VD: khách quen, món lỗi, voucher, bạn bè…"></textarea>
-        </div>
       </div>
       <div id="qr-container" class="hidden flex-col items-center bg-white p-4 rounded-2xl border-2 border-dashed border-moss/50 mt-4 md:mt-0">
         <p class="text-xs font-bold text-moss mb-2">Quét mã để thanh toán</p>
@@ -265,8 +261,20 @@ elyaD+0J8O9EkcO9hpGk2pcfxGO4K5/SnftJeA/Enwt8eXniPwvqmqW/hrxKksEiQ3D7Ynf5pbZhnGx8
       </div>
     </div>
     <div class="flex gap-3 p-4 border-t border-wood/15 bg-cream flex-shrink-0">
-      <button onclick="closePaymentModal()" class="flex-1 py-3 rounded-xl font-bold bg-wood/10">Hủy</button>
+      <button onclick="backToBill()" class="flex-1 py-3 rounded-xl font-bold bg-wood/10">Quay lại bill</button>
       <button onclick="confirmPayment()" class="flex-1 py-3 rounded-xl font-bold text-cream bg-moss">Hoàn tất</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bill chốt đơn -->
+<div id="bill-modal" class="fixed inset-0 bg-wood/80 backdrop-blur-sm hidden z-50 justify-center items-center p-3">
+  <div class="bg-cream rounded-3xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden" style="max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)">
+    <div class="bg-moss px-4 py-3 text-center flex-shrink-0"><h3 class="text-lg font-extrabold text-cream">Chốt đơn <span class="text-sm font-semibold opacity-80">• Confirm order</span></h3></div>
+    <div id="bill-body" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5"></div>
+    <div class="flex gap-3 p-4 border-t border-wood/15 bg-cream flex-shrink-0">
+      <button onclick="closeBillModal()" class="flex-1 py-3 rounded-xl font-bold bg-wood/10">Sửa đơn</button>
+      <button onclick="billToPayment()" class="flex-[2] py-3 rounded-xl font-bold text-cream bg-moss"><i class="fa-solid fa-wallet mr-2"></i>Hình thức thanh toán</button>
     </div>
   </div>
 </div>
@@ -402,7 +410,7 @@ const TABLES=['Bàn 1','Bàn 2','Bàn 3','Bàn 4','Bàn 5','B1','B2','B3','Barte
 const VAT=0.1; let KEY='',SESSION=null;
 // Dán URL Firebase Realtime Database vào đây để đồng bộ nhiều thiết bị, ví dụ: 'https://ten-du-an-default-rtdb.firebaseio.com'
 const CLOUD_DEFAULT='';let CLOUD_URL=CLOUD_DEFAULT;try{CLOUD_URL=localStorage.getItem('thecore_cloud_url')||CLOUD_DEFAULT}catch(e){}
-const State={activeTable:TABLES[0],carts:{},history:[],cat:'Tất cả',stock:{},stockItems:{},discounts:{},tabTs:{},stockTs:0,menuOv:{},vips:{},vipLog:[],tableVip:{},admin:null};
+const State={activeTable:TABLES[0],carts:{},history:[],cat:'Tất cả',stock:{},stockItems:{},discounts:{},tabTs:{},stockTs:0,menuOv:{},vips:{},vipLog:[],tableVip:{},tableNote:{},admin:null};
 const DISCOUNTS=[0,5,10,15,20,30,40,50,100];
 TABLES.forEach(t=>State.carts[t]=[]);
 
@@ -413,12 +421,12 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const fmtDate=d=>d.split('-').reverse().join('/');
 const fmtName=n=>{const m=n.match(/^(.+?)(?: — |\s(?=\())(.+)$/);return m?`${esc(m[1])}<span class="block text-[11px] font-semibold text-wood/55">${esc(m[2])}</span>`:esc(n)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const snap=()=>({carts:State.carts,history:State.history,stock:State.stock,stockItems:State.stockItems,menuOv:State.menuOv,vips:State.vips,vipLog:State.vipLog,tableVip:State.tableVip,admin:State.admin,discounts:State.discounts,updatedAt:State.updatedAt||0,clearedAt:State.clearedAt||0,tabTs:State.tabTs,stockTs:State.stockTs});
+const snap=()=>({carts:State.carts,history:State.history,stock:State.stock,stockItems:State.stockItems,menuOv:State.menuOv,vips:State.vips,vipLog:State.vipLog,tableVip:State.tableVip,tableNote:State.tableNote,admin:State.admin,discounts:State.discounts,updatedAt:State.updatedAt||0,clearedAt:State.clearedAt||0,tabTs:State.tabTs,stockTs:State.stockTs});
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}}
-function applySnap(d){TABLES.forEach(t=>State.carts[t]=(d.carts&&d.carts[t])||[]);State.history=d.history||[];State.stock=d.stock||{};State.stockItems=d.stockItems||{};State.menuOv=d.menuOv||{};State.vips=d.vips||{};State.vipLog=d.vipLog||[];State.tableVip=d.tableVip||{};State.admin=d.admin||null;rebuildMenu();State.discounts=d.discounts||{};State.updatedAt=d.updatedAt||0;State.clearedAt=d.clearedAt||0;State.tabTs=d.tabTs||{};State.stockTs=d.stockTs||0;primeSig()}
+function applySnap(d){TABLES.forEach(t=>State.carts[t]=(d.carts&&d.carts[t])||[]);State.history=d.history||[];State.stock=d.stock||{};State.stockItems=d.stockItems||{};State.menuOv=d.menuOv||{};State.vips=d.vips||{};State.vipLog=d.vipLog||[];State.tableVip=d.tableVip||{};State.tableNote=d.tableNote||{};State.admin=d.admin||null;rebuildMenu();State.discounts=d.discounts||{};State.updatedAt=d.updatedAt||0;State.clearedAt=d.clearedAt||0;State.tabTs=d.tabTs||{};State.stockTs=d.stockTs||0;primeSig()}
 let lastSig={};
 const stockSig=()=>JSON.stringify([State.stock,State.stockItems]);
-const sigOf=t=>JSON.stringify([State.carts[t],State.discounts[t]||0,State.tableVip[t]||'']);
+const sigOf=t=>JSON.stringify([State.carts[t],State.discounts[t]||0,State.tableVip[t]||'',State.tableNote[t]||'']);
 function primeSig(){TABLES.forEach(t=>lastSig[t]=sigOf(t));lastSig.stock=stockSig()}
 function trackChanges(){
   const now=Date.now();
@@ -451,10 +459,10 @@ function mergeIn(c,ts){
   const h=[...State.history,...(c.history||[]).filter(x=>!have.has(x.id))].filter(x=>x.id>=ca).sort((a,b)=>b.id-a.id);
   if(h.length!==State.history.length)ch=true;State.history=h;
   if(c.tabTs){
-    TABLES.forEach(t=>{const rt=c.tabTs[t]||0;if(rt>(State.tabTs[t]||0)){State.carts[t]=(c.carts&&c.carts[t])||[];if(c.discounts&&c.discounts[t])State.discounts[t]=c.discounts[t];else delete State.discounts[t];if(c.tableVip&&c.tableVip[t])State.tableVip[t]=c.tableVip[t];else delete State.tableVip[t];State.tabTs[t]=rt;ch=true}});
+    TABLES.forEach(t=>{const rt=c.tabTs[t]||0;if(rt>(State.tabTs[t]||0)){State.carts[t]=(c.carts&&c.carts[t])||[];if(c.discounts&&c.discounts[t])State.discounts[t]=c.discounts[t];else delete State.discounts[t];if(c.tableVip&&c.tableVip[t])State.tableVip[t]=c.tableVip[t];else delete State.tableVip[t];if(c.tableNote&&c.tableNote[t])State.tableNote[t]=c.tableNote[t];else delete State.tableNote[t];State.tabTs[t]=rt;ch=true}});
     if((c.stockTs||0)>State.stockTs){State.stock=c.stock||{};State.stockItems=c.stockItems||{};State.stockTs=c.stockTs;ch=true}
     if(ts>(State.updatedAt||0))State.updatedAt=ts;
-  }else if(ts>(State.updatedAt||0)){TABLES.forEach(t=>State.carts[t]=(c.carts&&c.carts[t])||[]);State.stock=c.stock||{};State.stockItems=c.stockItems||{};State.discounts=c.discounts||{};State.tableVip=c.tableVip||{};State.updatedAt=ts;ch=true}
+  }else if(ts>(State.updatedAt||0)){TABLES.forEach(t=>State.carts[t]=(c.carts&&c.carts[t])||[]);State.stock=c.stock||{};State.stockItems=c.stockItems||{};State.discounts=c.discounts||{};State.tableVip=c.tableVip||{};State.tableNote=c.tableNote||{};State.updatedAt=ts;ch=true}
   {let mch=false;const mo=c.menuOv||{};for(const id in mo){const l=State.menuOv[id];if(!l||(mo[id].ts||0)>(l.ts||0)){State.menuOv[id]=mo[id];mch=true}}if(mch){rebuildMenu();ch=true}
    const cv=c.vips||{};for(const id in cv){const l=State.vips[id];if(!l||(cv[id].ts||0)>(l.ts||0)){State.vips[id]=cv[id];ch=true}}
    const hl=new Set(State.vipLog.map(x=>x.id)),nl=(c.vipLog||[]).filter(x=>x&&x.id&&!hl.has(x.id));if(nl.length){State.vipLog=[...State.vipLog,...nl];ch=true}
@@ -490,7 +498,7 @@ function getSyncCode(){
 }
 function startApp(){
   const code=getSyncCode();SESSION={id:code};KEY='thecore_pos_v4';
-  TABLES.forEach(t=>State.carts[t]=[]);State.history=[];State.stock={};State.stockItems={};State.menuOv={};State.vips={};State.vipLog=[];State.tableVip={};State.admin=null;State.discounts={};State.updatedAt=0;State.clearedAt=0;State.tabTs={};State.stockTs=0;
+  TABLES.forEach(t=>State.carts[t]=[]);State.history=[];State.stock={};State.stockItems={};State.menuOv={};State.vips={};State.vipLog=[];State.tableVip={};State.tableNote={};State.admin=null;State.discounts={};State.updatedAt=0;State.clearedAt=0;State.tabTs={};State.stockTs=0;
   let has=false;try{has=!!localStorage.getItem(KEY)}catch(e){}
   if(has)load();
   else{try{for(const k of['thecore_pos_v3_'+code,'thecore_pos_v2']){const o=localStorage.getItem(k);if(o){applySnap(JSON.parse(o));persistLocal();break}}}catch(e){}}
@@ -771,7 +779,7 @@ function billVip(id){
   if(!State.carts[t].length)return showToast(t+' đang trống, thêm món ở tab Bán hàng trước','error');
   State.tableVip[t]=id;
   if(v.pct)State.discounts[t]=v.pct;else delete State.discounts[t];
-  save();updateCartUI();openPaymentModal();
+  delete State.tableNote[t];save();updateCartUI();openBill();
 }
 function deleteVip(id){
   const v=State.vips[id];if(!v||v.del)return;const bal=vipBal(id);
@@ -852,8 +860,8 @@ function renderVip(force){
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded',()=>{
   startApp();renderTableSelector();renderChips();renderPOSMenu();renderVisualMenu();renderStockInputs();updateCartUI();switchTab('pos');
-  ['payment-modal','export-modal','confirm-modal','menu-item-modal','vip-modal','auth-modal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)$(id).classList.replace('flex','hidden')}));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePaymentModal();closeExportModal();closeConfirm();closeMenuItemModal();closeVipModal();closeAuthModal();toggleCart(false)}});
+  ['payment-modal','bill-modal','export-modal','confirm-modal','menu-item-modal','vip-modal','auth-modal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)$(id).classList.replace('flex','hidden')}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePaymentModal();closeBillModal();closeExportModal();closeConfirm();closeMenuItemModal();closeVipModal();closeAuthModal();toggleCart(false)}});
   window.addEventListener('popstate',e=>{if($('cart-panel').classList.contains('open')){toggleCart(false,true);return}switchTab((e.state&&e.state.tab)||'pos',true)});
 });
 let curTab='pos';
@@ -903,7 +911,7 @@ function askConfirm(msg,onOk,label='Xác nhận'){
 function closeConfirm(){$('confirm-modal').classList.replace('flex','hidden')}
 function clearCart(){
   if(!State.carts[State.activeTable].length)return showToast('Đơn đang trống','error');
-  askConfirm(`Xóa toàn bộ món của ${State.activeTable}?`,()=>{State.carts[State.activeTable]=[];delete State.discounts[State.activeTable];delete State.tableVip[State.activeTable];save();renderTableSelector();updateCartUI();showToast('Đã xóa đơn')},'Xóa hết');
+  askConfirm(`Xóa toàn bộ món của ${State.activeTable}?`,()=>{State.carts[State.activeTable]=[];delete State.discounts[State.activeTable];delete State.tableVip[State.activeTable];delete State.tableNote[State.activeTable];save();renderTableSelector();updateCartUI();showToast('Đã xóa đơn')},'Xóa hết');
 }
 function clearStock(){
   if(!Object.values(State.stock).some(v=>v!==''&&v!=null))return showToast('Chưa có số liệu để xóa','error');
@@ -926,7 +934,7 @@ function updateCartUI(){
   $('bar-label').innerText=n?`${State.activeTable} • ${n} món — Xem đơn`:`${State.activeTable} • Chưa có món`;$('bar-total').innerText=money(totals(cart).t);
   const t=totals(cart);$('cart-subtotal').innerText=money(t.s);
   $('disc-chips').innerHTML='<span class="text-xs font-bold text-wood/60 whitespace-nowrap mr-0.5">Giảm giá</span>'+DISCOUNTS.map(p=>`<button onclick="setDiscount(${p})" class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap ${p===t.p?'bg-wood text-cream border-wood':'bg-white text-wood/70 border-wood/20'}">${p===0?'Không':p===100?'On the house':p+'%'}</button>`).join('');
-  const vv=tableVipObj(State.activeTable),cv=$('cart-vip');cv.classList.toggle('hidden',!vv);cv.classList.toggle('flex',!!vv);cv.innerHTML=vv?`<span class="truncate"><i class="fa-solid fa-crown mr-1"></i>Khách VIP: ${esc(vv.name)} (${vv.pct}%)</span><button onclick="detachVip()" class="flex-shrink-0 underline">Gỡ</button>`:'';
+  renderCartNote();
   $('disc-row').classList.toggle('hidden',!t.p);$('disc-row').classList.toggle('flex',!!t.p);
   $('disc-label').innerText=t.p===100?'On the house (100%)':`Giảm giá ${t.p}%`;$('cart-disc').innerText='−'+money(t.d);$('cart-vat').innerText=money(t.v);$('cart-total').innerText=money(t.t);
 }
@@ -941,7 +949,7 @@ function openPaymentModal(){
   $('modal-table').innerText=State.activeTable;$('modal-pay-amount').innerText=money(totals(cart).t);
   document.querySelector('input[name=pay_method][value="Tiền mặt"]').checked=true;toggleQR();
   const vp=tableVipObj(State.activeTable);$('dep-opt').classList.toggle('hidden',!vp);$('debt-opt').classList.toggle('hidden',!vp);$('debt-due').min=today();$('debt-due').value=plusDays(7);$('pay-vip').classList.toggle('hidden',!vp);if(vp)$('pay-vip').innerHTML=`<i class="fa-solid fa-crown mr-1"></i>Khách VIP: <b>${esc(vp.name)}</b> • Deposit còn <b>${vmoney(vipBal(vp.id))}</b>${debtInfo(vp.id).total>0?`<br><b class="text-red-700">${debtInfo(vp.id).overdue?'Quá hạn: ':'Đang nợ: '}${vmoney(debtInfo(vp.id).total)}</b>`:''}`;
-  const dp=totals(cart).p;$('disc-note').value=vp?('Khách VIP: '+vp.name):'';$('disc-note-pct').innerText=dp?'('+(dp===100?'On the house':'Giảm '+dp+'%')+')':'';$('disc-note-wrap').classList.toggle('hidden',!dp);
+  
   $('payment-modal').classList.replace('hidden','flex');
 }
 function closePaymentModal(){$('payment-modal').classList.replace('flex','hidden')}
@@ -962,11 +970,48 @@ function confirmPayment(){
   if(t.t>0&&method==='Trả sau'){if(!v)return showToast('Chọn khách VIP để ghi nợ','error');due=$('debt-due').value;if(!due||due<today())return showToast('Chọn ngày hẹn trả (từ hôm nay trở đi)','error');debt=Math.round(t.t*1000)}
   const oid=Date.now(),tm=now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
   State.history.unshift({id:oid,type:'order',date:today(),time:tm,
-    table:State.activeTable,items:cart.map(x=>({...x})),subtotal:t.s,discount:t.d,discPct:t.p,discNote:t.p?$('disc-note').value.trim():'',vat:t.v,total:t.t,method,vipId:v?v.id:undefined,vipName:v?v.name:undefined,deposit:dep||undefined,debt:debt||undefined,dueDate:due||undefined});
+    table:State.activeTable,items:cart.map(x=>({...x})),subtotal:t.s,discount:t.d,discPct:t.p,discNote:t.p?discNoteText():'',vat:t.v,total:t.t,method,vipId:v?v.id:undefined,vipName:v?v.name:undefined,deposit:dep||undefined,debt:debt||undefined,dueDate:due||undefined});
   if(debt){const e=logEntry(v.id,debt,'debt','Hóa đơn '+State.activeTable,oid);e.due=due;e.ts=oid;State.vipLog.push(e)}
   if(dep)State.vipLog.push({id:'l'+oid+Math.random().toString(36).slice(2,5),vid:v.id,amt:-dep,type:'spend',note:'Hóa đơn '+State.activeTable,ts:oid,date:today(),time:tm,oid});
-  State.carts[State.activeTable]=[];delete State.discounts[State.activeTable];delete State.tableVip[State.activeTable];save();closePaymentModal();toggleCart(false);renderTableSelector();updateCartUI();if(curTab==='vip')renderVip(true);showToast('Đã thanh toán '+money(t.t));
+  State.carts[State.activeTable]=[];delete State.discounts[State.activeTable];delete State.tableVip[State.activeTable];delete State.tableNote[State.activeTable];save();closePaymentModal();toggleCart(false);renderTableSelector();updateCartUI();if(curTab==='vip')renderVip(true);showToast('Đã thanh toán '+money(t.t));
 }
+
+// ===== NOTE + CHỐT ĐƠN + BILL =====
+function discNoteText(){const t=State.activeTable;if(State.tableVip[t]==='other')return (State.tableNote[t]||'').trim();const v=tableVipObj(t);return v?'Khách VIP: '+v.name:''}
+function pickNote(id){
+  const t=State.activeTable,cur=State.tableVip[t],v=State.vips[id];
+  if(cur===id){delete State.tableVip[t];delete State.tableNote[t];if(v&&(State.discounts[t]||0)===v.pct)delete State.discounts[t]}
+  else{State.tableVip[t]=id;delete State.tableNote[t];if(id!=='other'&&v){if(v.pct)State.discounts[t]=v.pct;else delete State.discounts[t]}}
+  save();updateCartUI();
+  if(id==='other'&&cur!=='other')setTimeout(()=>{const e=$('cart-note-txt');if(e)e.focus()},50);
+}
+function renderCartNote(){
+  const el=$('cart-note');if(!el)return;const a=document.activeElement,t=State.activeTable,sel=State.tableVip[t];
+  if(a&&a.id==='cart-note-txt'&&sel==='other')return;
+  const vips=Object.values(State.vips).filter(v=>!v.del).sort((x,y)=>x.name.localeCompare(y.name,'vi'));
+  const chip=(id,label,on)=>`<button onclick="pickNote('${id}')" class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap ${on?'bg-moss text-cream border-moss':'bg-white text-wood/70 border-wood/20'}">${label}</button>`;
+  el.innerHTML=`<p class="text-xs font-bold text-wood/60 mb-1.5"><i class="fa-solid fa-note-sticky mr-1"></i>Note: khách VIP / lý do giảm giá</p><div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${vips.map(v=>chip(v.id,'<i class="fa-solid fa-crown mr-1"></i>'+esc(v.name)+(v.pct?' • '+v.pct+'%':''),sel===v.id)).join('')}${chip('other','Khác',sel==='other')}</div>`
+   +(sel==='other'?`<textarea id="cart-note-txt" rows="2" maxlength="200" oninput="State.tableNote[State.activeTable]=this.value;save()" class="w-full mt-2 bg-white border border-wood/20 rounded-xl px-3 py-2 text-base font-medium" placeholder="Bắt buộc ghi lý do (VD: bạn bè, món lỗi, voucher…)">${esc(State.tableNote[t]||'')}</textarea>`:'');
+}
+function noteOk(){
+  const t=State.activeTable,sel=State.tableVip[t],p=State.discounts[t]||0;
+  if(sel==='other'&&!(State.tableNote[t]||'').trim()){showToast('Chọn "Khác" thì phải ghi lý do','error');const e=$('cart-note-txt');if(e)e.focus();return false}
+  if(p&&!sel){showToast('Đơn có giảm giá: chọn khách VIP hoặc "Khác" và ghi lý do','error');return false}
+  return true;
+}
+function openBill(){
+  const t=State.activeTable,cart=State.carts[t];
+  if(!cart.length)return showToast('Đơn đang trống, thêm món trước nhé','error');
+  if(!noteOk())return;
+  const n=cart.reduce((a,x)=>a+x.qty,0);
+  $('bill-body').innerHTML=`<div class="text-center mb-3"><p class="font-extrabold tracking-[.25em] text-moss">THE CORE</p><p class="text-xs text-wood/60">${esc(t)} • ${fmtDate(today())} ${new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</p></div>
+  <div class="space-y-2 text-sm border-y border-dashed border-wood/30 py-3">${cart.map(x=>`<div class="flex justify-between gap-3"><span class="min-w-0 font-semibold">${x.qty} × ${fmtName(x.name)}</span><span class="font-bold whitespace-nowrap">${money(x.price*x.qty)}</span></div>`).join('')}</div>
+  <p class="text-center text-xs text-wood/60 mt-3">${n} món • Vui lòng kiểm tra lại đơn trước khi thanh toán</p>`;
+  $('bill-modal').classList.replace('hidden','flex');
+}
+function closeBillModal(){$('bill-modal').classList.replace('flex','hidden')}
+function billToPayment(){closeBillModal();openPaymentModal()}
+function backToBill(){closePaymentModal();openBill()}
 
 // ===== MENU TAB =====
 let localMenu=false,secretTaps=[];const LOCAL_MENU_PCT=20;
