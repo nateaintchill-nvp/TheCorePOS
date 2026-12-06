@@ -26,6 +26,8 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 button{white-space:nowrap}.item-card{white-space:normal}
 .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 @media (min-width:768px){.menu-grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}.item-card{padding:14px;min-height:96px}.item-card .nm{font-size:15px}}
+#cart-items{touch-action:manipulation;overflow-anchor:none}
+#cart-items select{-webkit-appearance:menulist;appearance:auto;font-size:16px}
 #cart-panel{display:none}
 @media (min-width:768px){#cart-panel{display:flex}}
 @media (max-width:767px){#cart-panel.open{display:flex;position:fixed;inset:0;z-index:40}}
@@ -84,7 +86,7 @@ WWy1JV8CEjMPiDI+q8iNCiSfAKlOLSJLlF8CUmq4HLw5gHTR3+gCQJl6ACGx87t0bRd8DUsie+P6LhzV
     <div class="flex-1 overflow-y-auto p-3 space-y-2" id="cart-items"></div>
     <div class="p-4 bg-cream border-t border-wood/20">
       
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2 border-b border-wood/15" id="disc-chips"></div>
+      
       <div class="flex justify-between text-sm"><span class="font-semibold">Tạm tính</span><span id="cart-subtotal" class="font-bold">0đ</span></div>
       <div id="disc-row" class="hidden justify-between text-sm text-red-700"><span class="font-semibold" id="disc-label"></span><span id="cart-disc" class="font-bold"></span></div>
       <div class="flex justify-between text-sm mb-2 pb-2 border-b border-wood/20"><span class="font-semibold">VAT (10%)</span><span id="cart-vat" class="font-bold">0đ</span></div>
@@ -342,6 +344,16 @@ elyaD+0J8O9EkcO9hpGk2pcfxGO4K5/SnftJeA/Enwt8eXniPwvqmqW/hrxKksEiQ3D7Ynf5pbZhnGx8
   </div>
 </div>
 
+<div id="done-modal" class="fixed inset-0 bg-wood/80 backdrop-blur-sm hidden z-[55] justify-center items-center p-4">
+  <div class="bg-cream rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center">
+    <i class="fa-solid fa-circle-check text-4xl text-moss mb-2"></i>
+    <p class="font-extrabold text-lg">Thanh toán thành công</p><p id="done-msg" class="text-sm font-bold text-moss"></p>
+    <p class="text-sm text-wood/60 mt-2 mb-4">Khách có cần bill không?</p>
+    <button onclick="shareBill()" class="w-full py-3 rounded-xl font-bold text-cream bg-moss mb-2"><i class="fa-solid fa-share-nodes mr-2"></i>Gửi bill cho khách</button>
+    <button onclick="downloadBill()" class="w-full py-3 rounded-xl font-bold bg-wood/10 mb-2"><i class="fa-solid fa-file-pdf mr-2"></i>Tải PDF / In</button>
+    <button onclick="closeDone()" class="w-full py-2.5 rounded-xl font-bold text-wood/60">Không cần, xong</button>
+  </div>
+</div>
 <div id="confirm-modal" class="fixed inset-0 bg-wood/80 backdrop-blur-sm hidden z-[60] justify-center items-center p-4">
   <div class="bg-cream rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center">
     <p id="confirm-msg" class="font-bold mb-5"></p>
@@ -560,7 +572,6 @@ function showToast(msg,type='success',ms=2500){
   setTimeout(()=>{t.classList.add('translate-x-full','opacity-0');setTimeout(()=>t.remove(),300)},ms);
 }
 
-// ===== MENU TÙY CHỈNH =====
 const nameKey=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
 const COCKTAIL_CATS=new Set(['Spirit-Forward','Citrus & Refreshing']);
 const baseId=n=>'n_'+nameKey(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -922,22 +933,22 @@ function clearHistory(){
   if(!State.history.length)return showToast('Lịch sử đang trống','error');
   askConfirm('Xóa toàn bộ lịch sử hóa đơn và kiểm kê? Không thể hoàn tác. (Sổ deposit và nợ của khách VIP vẫn được giữ.)',()=>{State.history=[];State.clearedAt=Date.now();save();renderHistoryTab();showToast('Đã xóa lịch sử')},'Xóa tất cả');
 }
-function totals(cart){const s=cart.reduce((a,x)=>a+x.price*x.qty,0),p=State.discounts[State.activeTable]||0,d=s*p/100,v=(s-d)*VAT;return{s,d,p,v,t:s-d+v}}
+const ITEM_DISC=[5,10,15,20,25,30,35,40,45,50,100];
+function totals(cart){const s=cart.reduce((a,x)=>a+x.price*x.qty,0),di=cart.reduce((a,x)=>a+x.price*x.qty*(x.disc||0)/100,0),p=State.discounts[State.activeTable]||0,d=di+(s-di)*p/100,v=(s-d)*VAT;return{s,d,di,p,v,t:s-d+v}}
 function setDiscount(p){if(p)State.discounts[State.activeTable]=p;else delete State.discounts[State.activeTable];save();updateCartUI()}
 function updateCartUI(){
   const cart=State.carts[State.activeTable];$('current-table-label').innerText=State.activeTable;
-  $('cart-items').innerHTML=cart.length?cart.map((x,i)=>`<div class="flex items-center gap-2 bg-cream/60 rounded-xl p-2">
+  const _sc=$('cart-items').scrollTop,_a=document.activeElement;if(!(_a&&(_a.id==='item-note-txt'||(_a.tagName==='SELECT'&&_a.closest('#cart-items')))))$('cart-items').innerHTML=cart.length?cart.map((x,i)=>`<div class="bg-cream/60 rounded-xl p-2" onclick="itemTap(event,${i})"><div class="flex items-center gap-2">
     <div class="flex-1 min-w-0"><p class="font-bold text-sm leading-tight">${fmtName(x.name)}</p><p class="text-xs text-wood/60">${money(x.price)}</p></div>
     <div class="flex items-center gap-1"><button onclick="changeQty(${i},-1)" class="w-9 h-9 md:w-10 md:h-10 flex-shrink-0 rounded-full bg-white border border-wood/20 font-bold">−</button><span class="w-6 text-center font-bold text-sm">${x.qty}</span><button onclick="changeQty(${i},1)" class="w-9 h-9 md:w-10 md:h-10 flex-shrink-0 rounded-full bg-moss text-cream font-bold">+</button></div>
-    <span class="min-w-[5rem] whitespace-nowrap text-right font-bold text-sm">${money(x.price*x.qty)}</span></div>`).join('')
+    <span class="min-w-[5rem] whitespace-nowrap text-right font-bold text-sm">${money(x.price*x.qty)}</span></div>${itemExtra(x,i)}</div>`).join('')
     :'<div class="h-full flex flex-col items-center justify-center text-wood/30 py-6"><i class="fa-solid fa-martini-glass-empty text-4xl mb-2"></i><p class="text-sm font-medium">Chạm vào món để thêm vào đơn</p></div>';
-  const n=cart.reduce((a,x)=>a+x.qty,0);
+  $('cart-items').scrollTop=_sc;const n=cart.reduce((a,x)=>a+x.qty,0);
   $('bar-label').innerText=n?`${State.activeTable} • ${n} món — Xem đơn`:`${State.activeTable} • Chưa có món`;$('bar-total').innerText=money(totals(cart).t);
   const t=totals(cart);$('cart-subtotal').innerText=money(t.s);
-  $('disc-chips').innerHTML='<span class="text-xs font-bold text-wood/60 whitespace-nowrap mr-0.5">Giảm giá</span>'+DISCOUNTS.map(p=>`<button onclick="setDiscount(${p})" class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap ${p===t.p?'bg-wood text-cream border-wood':'bg-white text-wood/70 border-wood/20'}">${p===0?'Không':p===100?'On the house':p+'%'}</button>`).join('');
   renderCartNote();
-  $('disc-row').classList.toggle('hidden',!t.p);$('disc-row').classList.toggle('flex',!!t.p);
-  $('disc-label').innerText=t.p===100?'On the house (100%)':`Giảm giá ${t.p}%`;$('cart-disc').innerText='−'+money(t.d);$('cart-vat').innerText=money(t.v);$('cart-total').innerText=money(t.t);
+  $('disc-row').classList.toggle('hidden',!(t.d>0));$('disc-row').classList.toggle('flex',t.d>0);
+  $('disc-label').innerText=t.p===100?'On the house (100%)':t.p?(t.di?`Giảm giá món + ${t.p}%`:`Giảm giá ${t.p}%`):'Giảm giá theo món';$('cart-disc').innerText='−'+money(t.d);$('cart-vat').innerText=money(t.v);$('cart-total').innerText=money(t.t);
 }
 function toggleCart(open,fromPop){
   if(open&&!fromPop&&!$("cart-panel").classList.contains("open"))history.pushState({cart:1},'');
@@ -971,11 +982,51 @@ function confirmPayment(){
   if(t.t>0&&method==='Trả sau'){if(!v)return showToast('Chọn khách VIP để ghi nợ','error');due=$('debt-due').value;if(!due||due<today())return showToast('Chọn ngày hẹn trả (từ hôm nay trở đi)','error');debt=Math.round(t.t*1000)}
   const oid=Date.now(),tm=now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
   State.history.unshift({id:oid,type:'order',date:today(),time:tm,
-    table:State.activeTable,items:cart.map(x=>({...x})),subtotal:t.s,discount:t.d,discPct:t.p,discNote:t.p?discNoteText():'',vat:t.v,total:t.t,method,vipId:v?v.id:undefined,vipName:v?v.name:undefined,deposit:dep||undefined,debt:debt||undefined,dueDate:due||undefined});
+    table:State.activeTable,items:cart.map(x=>({...x})),subtotal:t.s,discount:t.d,discPct:t.p,discNote:discNoteAll(cart,t),vat:t.v,total:t.t,method,vipId:v?v.id:undefined,vipName:v?v.name:undefined,deposit:dep||undefined,debt:debt||undefined,dueDate:due||undefined});
   if(debt){const e=logEntry(v.id,debt,'debt','Hóa đơn '+State.activeTable,oid);e.due=due;e.ts=oid;State.vipLog.push(e)}
   if(dep)State.vipLog.push({id:'l'+oid+Math.random().toString(36).slice(2,5),vid:v.id,amt:-dep,type:'spend',note:'Hóa đơn '+State.activeTable,ts:oid,date:today(),time:tm,oid});
-  State.carts[State.activeTable]=[];delete State.discounts[State.activeTable];delete State.tableVip[State.activeTable];delete State.tableNote[State.activeTable];pushEvent('paid',method==='Trả sau'?`${State.activeTable} ghi nợ ${v?v.name:''} • ${money(t.t)}`:`${State.activeTable} đã thanh toán thành công • ${money(t.t)} • ${method}`);save();closePaymentModal();toggleCart(false);renderTableSelector();updateCartUI();if(curTab==='vip')renderVip(true);showToast('Đã thanh toán '+money(t.t));
+  State.carts[State.activeTable]=[];delete State.discounts[State.activeTable];delete State.tableVip[State.activeTable];delete State.tableNote[State.activeTable];pushEvent('paid',method==='Trả sau'?`${State.activeTable} ghi nợ ${v?v.name:''} • ${money(t.t)}`:`${State.activeTable} đã thanh toán thành công • ${money(t.t)} • ${method}`);save();closePaymentModal();toggleCart(false);renderTableSelector();updateCartUI();if(curTab==='vip')renderVip(true);showToast('Đã thanh toán '+money(t.t));openDone(oid);
 }
+
+// ===== GIẢM GIÁ / NOTE TỪNG MÓN =====
+let lastTap={i:-1,t:0},itemOpen=null;
+function itemTap(e,i){if(e.target.closest('button,input,textarea,select,[data-ipanel]'))return;const n=Date.now(),x=State.carts[State.activeTable][i];if(!x)return;if(lastTap.i===i&&n-lastTap.t<450){itemOpen=itemOpen===x.name?null:x.name;lastTap={i:-1,t:0};updateCartUI();return}lastTap={i,t:n}}
+function itemExtra(x,i){
+  if(itemOpen===x.name)return `<div data-ipanel class="mt-2 pt-2 border-t border-wood/15 grid grid-cols-[7.5rem_1fr] gap-2 items-end"><div class="min-w-0"><p class="text-[11px] font-bold text-wood/50 mb-0.5 pl-1">Giảm giá</p><select onchange="setItemDisc(${i},+this.value)" aria-label="Giảm giá món" class="w-full min-w-0 bg-white border ${x.disc?'border-red-300 text-red-700':'border-wood/20'} rounded-xl px-2 py-2 text-base font-bold"><option value="0"${!x.disc?' selected':''}>Không</option>${ITEM_DISC.map(p=>`<option value="${p}"${x.disc===p?' selected':''}>${p===100?'OTH':p+'%'}</option>`).join('')}</select></div><input id="item-note-txt" maxlength="80" value="${esc(x.note||'')}" oninput="setItemNote(${i},this.value)" placeholder="Note (bắt buộc nếu giảm)" class="min-w-0 w-full bg-white border border-wood/20 rounded-xl px-3 py-2 text-base font-medium"></div>`;
+  return x.disc||x.note?`<p class="text-xs font-bold ${x.disc?'text-red-700':'text-wood/60'} mt-1 pl-1">${x.disc?(x.disc===100?'OTH':'Giảm '+x.disc+'%'):''}${x.disc&&x.note?' • ':''}${x.note?esc(x.note):''}</p>`:'';
+}
+function setItemDisc(i,p){const x=State.carts[State.activeTable][i];if(!x)return;if(p)x.disc=p;else delete x.disc;save();updateCartUI()}
+function setItemNote(i,v){const x=State.carts[State.activeTable][i];if(!x)return;if(v.trim())x.note=v;else delete x.note;save()}
+function discNoteAll(cart,t){const a=[];if(t.p){const n=discNoteText();if(n)a.push(n)}cart.forEach(x=>{if(x.disc)a.push(x.name+': '+(x.note||''))});return a.join(' • ')}
+
+// ===== BILL GỬI KHÁCH =====
+let doneId=null;const billCache={};
+function openDone(id){doneId=id;const h=State.history.find(x=>x.id===id);$('done-msg').innerText=h?h.table+' • '+money(h.total):'';$('done-modal').classList.replace('hidden','flex');getBill(id)}
+function closeDone(){$('done-modal').classList.replace('flex','hidden')}
+function billHTML(h){
+  const rows=h.items.map(x=>`<tr><td style="padding:3px 0">${x.qty} × ${esc(x.name)}${x.disc?`<br><span style="font-size:10px">Giảm ${x.disc===100?'100% (On the house)':x.disc+'%'}</span>`:''}</td><td style="text-align:right;vertical-align:top;white-space:nowrap">${money(x.price*x.qty)}</td></tr>`).join('');
+  const ln=(a,b,st)=>`<tr style="${st||''}"><td style="padding:2px 0">${a}</td><td style="text-align:right">${b}</td></tr>`;
+  return `<h2 style="text-align:center;margin:0;letter-spacing:.25em">THE CORE</h2><p style="text-align:center;font-size:11px;margin:2px 0 10px">Speak Easy Bar<br>${esc(h.table)} • ${fmtDate(h.date)} ${esc(h.time)}</p>
+  <table style="width:100%;font-size:12px;border-top:1px dashed #999;border-bottom:1px dashed #999;border-collapse:collapse">${rows}</table>
+  <table style="width:100%;font-size:12px;margin-top:6px;border-collapse:collapse">${ln('Tạm tính',money(h.subtotal))}${h.discount?ln(h.discPct===100?'On the house':h.discPct?'Giảm giá '+h.discPct+'%':'Giảm giá theo món','−'+money(h.discount)):''}${ln('VAT (10%)',money(h.vat))}${ln('<b>Tổng cộng</b>','<b>'+money(h.total)+'</b>','font-size:15px;border-top:1px solid #2C1E16')}${ln('Thanh toán',esc(h.method))}</table>
+  <p style="text-align:center;font-size:11px;margin-top:12px">Cảm ơn quý khách • Thank you!</p>`;
+}
+function getBill(id){
+  if(billCache[id])return billCache[id];
+  const h=State.history.find(x=>x.id===id);if(!h)return Promise.reject(new Error('none'));
+  const el=document.createElement('div');el.style.cssText='padding:16px;font-family:Montserrat,sans-serif;color:#2C1E16;width:380px;background:#fff';el.innerHTML=billHTML(h);
+  const name=`bill-the-core-${h.date}-${slug(h.table)}-${String(h.id).slice(-4)}.pdf`;
+  return billCache[id]=html2pdf().set({margin:8,html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a5'}}).from(el).outputPdf('blob').then(b=>new File([b],name,{type:'application/pdf'})).catch(e=>{delete billCache[id];throw e});
+}
+function saveFile(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function shareBill(id){
+  id=id||doneId;
+  try{const f=await getBill(id);
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Bill The Core'});
+    else{saveFile(f);showToast('Máy không hỗ trợ chia sẻ, đã tải file bill về')}
+  }catch(e){if(!e||e.name!=='AbortError')showToast('Không tạo được bill, thử lại','error')}
+}
+async function downloadBill(id){id=id||doneId;try{saveFile(await getBill(id))}catch(e){showToast('Không tạo được bill, thử lại','error')}}
 
 // ===== THÔNG BÁO ĐA MÁY =====
 const DEV=(()=>{try{let d=localStorage.getItem('thecore_dev');if(!d){d='d'+Math.random().toString(36).slice(2,8);localStorage.setItem('thecore_dev',d)}return d}catch(e){return 'd'+Math.random().toString(36).slice(2,8)}})();
@@ -1012,7 +1063,7 @@ function renderCartNote(){
   +(noteOpen?`<div class="mt-1.5 bg-white border border-wood/20 rounded-xl overflow-y-auto" style="max-height:40vh"><button onclick="clearNote()" class="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm font-bold border-b border-wood/10 ${!sel?'bg-moss/10 text-moss':'text-wood'}"><i class="fa-solid fa-ban w-4 text-center"></i><span class="flex-1">Không</span>${!sel?'<i class="fa-solid fa-check"></i>':''}</button>${vips.map(v=>row(v.id,'fa-crown')).join('')}${row('other','fa-pen')}</div>`:'')
   +(sel==='other'?`<textarea id="cart-note-txt" rows="2" maxlength="200" oninput="State.tableNote[State.activeTable]=this.value;save()" class="w-full mt-2 bg-white border border-wood/20 rounded-xl px-3 py-2 text-base font-medium" placeholder="Bắt buộc ghi lý do (VD: bạn bè, món lỗi, voucher…)">${esc(State.tableNote[t]||'')}</textarea>`:'');
 }
-function noteOk(){
+function noteOk(){{const b=State.carts[State.activeTable].find(x=>x.disc&&!(x.note||'').trim());if(b&&!State.tableVip[State.activeTable]){showToast('Món "'+b.name+'" có giảm giá: chạm đôi vào món để ghi note lý do','error');return false}}
   const t=State.activeTable,sel=State.tableVip[t],p=State.discounts[t]||0;
   if(sel==='other'&&!(State.tableNote[t]||'').trim()){showToast('Chọn "Khác" thì phải ghi lý do','error');const e=$('cart-note-txt');if(e)e.focus();return false}
   if(p&&!sel){showToast('Đơn có giảm giá: chọn khách VIP hoặc "Khác" và ghi lý do','error');return false}
@@ -1022,10 +1073,10 @@ function openBill(){
   const t=State.activeTable,cart=State.carts[t];
   if(!cart.length)return showToast('Đơn đang trống, thêm món trước nhé','error');
   if(!noteOk())return;
-  const n=cart.reduce((a,x)=>a+x.qty,0),tt=totals(cart),nt=discNoteText();
+  const n=cart.reduce((a,x)=>a+x.qty,0),tt=totals(cart),nt=discNoteAll(cart,tt);
   $('bill-body').innerHTML=`<div class="text-center mb-3"><p class="font-extrabold tracking-[.25em] text-moss">THE CORE</p><p class="text-xs text-wood/60">${esc(t)} • ${fmtDate(today())} ${new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</p></div>
-  <div class="space-y-2 text-sm border-y border-dashed border-wood/30 py-3">${cart.map(x=>`<div class="flex justify-between gap-3"><span class="min-w-0 font-semibold">${x.qty} × ${fmtName(x.name)}</span><span class="font-bold whitespace-nowrap">${money(x.price*x.qty)}</span></div>`).join('')}</div>
-  <div class="text-sm space-y-1 mt-3"><div class="flex justify-between"><span class="font-semibold">Tạm tính</span><b>${money(tt.s)}</b></div>${tt.p?`<div class="flex justify-between gap-3 text-red-700"><span class="min-w-0 font-semibold">${tt.p===100?'On the house (100%)':'Giảm giá '+tt.p+'%'}${nt?`<span class="block text-xs font-medium">${esc(nt)}</span>`:''}</span><b class="whitespace-nowrap">−${money(tt.d)}</b></div>`:''}<div class="flex justify-between pb-2 border-b border-wood/20"><span class="font-semibold">VAT (10%)</span><b>${money(tt.v)}</b></div></div>
+  <div class="space-y-2 text-sm border-y border-dashed border-wood/30 py-3">${cart.map(x=>`<div class="flex justify-between gap-3"><span class="min-w-0 font-semibold">${x.qty} × ${fmtName(x.name)}${x.disc?`<span class="block text-xs font-medium text-red-700">${x.disc===100?'On the house':'Giảm '+x.disc+'%'}${x.note?': '+esc(x.note):''}</span>`:''}</span><span class="font-bold whitespace-nowrap">${money(x.price*x.qty)}</span></div>`).join('')}</div>
+  <div class="text-sm space-y-1 mt-3"><div class="flex justify-between"><span class="font-semibold">Tạm tính</span><b>${money(tt.s)}</b></div>${tt.d>0?`<div class="flex justify-between gap-3 text-red-700"><span class="min-w-0 font-semibold">${tt.p===100?'On the house (100%)':tt.p?'Giảm giá '+tt.p+'%':'Giảm giá theo món'}${nt?`<span class="block text-xs font-medium">${esc(nt)}</span>`:''}</span><b class="whitespace-nowrap">−${money(tt.d)}</b></div>`:''}<div class="flex justify-between pb-2 border-b border-wood/20"><span class="font-semibold">VAT (10%)</span><b>${money(tt.v)}</b></div></div>
   <div class="flex justify-between items-baseline text-moss text-2xl mt-2"><span class="font-extrabold">Tổng cộng</span><span class="font-extrabold">${money(tt.t)}</span></div>
   <p class="text-center text-xs text-wood/60 mt-3">${n} món • Vui lòng kiểm tra lại đơn trước khi thanh toán</p>`;
   const sg=t+JSON.stringify([cart,State.discounts[t]||0]);if(lastOrderSig[t]!==sg){lastOrderSig[t]=sg;pushEvent('order',`${t} vừa chốt đơn • ${n} món • ${money(tt.t)}`);save()}
@@ -1113,8 +1164,8 @@ function renderHistoryTab(){
     return `<div><div class="flex justify-between items-baseline mb-2 px-1"><h3 class="font-extrabold text-wood">${fmtDate(d)}</h3><span class="text-moss font-bold text-sm">${histVipOnly?'':money(rev)}</span></div><div class="space-y-2">`+
     day.map(h=>h.type==='vip'?vipEventHTML(h.l):h.type==='order'?`<details class="bg-white rounded-xl border border-wood/10 shadow-sm"><summary class="flex justify-between items-center p-3 cursor-pointer list-none">
       <span class="whitespace-nowrap"><span class="font-bold">${esc(h.table)}</span> <span class="text-xs text-wood/50 ml-1">${h.time} • ${h.method}</span></span><span class="font-extrabold text-moss">${money(h.total)}</span></summary>
-      <div class="px-3 pb-3 text-sm space-y-1 border-t border-wood/10 pt-2">${h.items.map(x=>`<div class="flex justify-between"><span>${x.qty} × ${esc(x.name)}</span><span>${money(x.price*x.qty)}</span></div>`).join('')}
-      ${h.discount?`<div class="flex justify-between text-red-700 text-xs pt-1"><span>${h.discPct===100?'On the house':'Giảm '+h.discPct+'%'}</span><span>−${money(h.discount)}</span></div>${h.discNote?`<div class="text-xs text-red-700/80 italic">Lý do: ${esc(h.discNote)}</div>`:''}`:''}${h.vipName?`<div class="text-xs text-moss font-bold pt-1"><i class="fa-solid fa-crown mr-1"></i>Khách VIP: ${esc(h.vipName)}</div>`:''}${h.deposit?`<div class="flex justify-between text-xs text-moss"><span>Trừ deposit</span><span>−${vmoney(h.deposit)}</span></div>`:''}${h.debt?`<div class="flex justify-between text-xs text-red-700 font-bold"><span>Ghi nợ (hẹn trả ${h.dueDate?fmtDate(h.dueDate):'—'})</span><span>${vmoney(h.debt)}</span></div>`:''}<div class="flex justify-between text-wood/60 text-xs pt-1"><span>VAT 10%</span><span>${money(h.vat)}</span></div></div></details>`
+      <div class="px-3 pb-3 text-sm space-y-1 border-t border-wood/10 pt-2">${h.items.map(x=>`<div class="flex justify-between"><span>${x.qty} × ${esc(x.name)}${x.disc?` <span class="text-red-700 text-xs">(−${x.disc}%${x.note?': '+esc(x.note):''})</span>`:''}</span><span>${money(x.price*x.qty)}</span></div>`).join('')}
+      ${h.discount?`<div class="flex justify-between text-red-700 text-xs pt-1"><span>${h.discPct===100?'On the house':h.discPct?'Giảm '+h.discPct+'%':'Giảm giá theo món'}</span><span>−${money(h.discount)}</span></div>${h.discNote?`<div class="text-xs text-red-700/80 italic">Lý do: ${esc(h.discNote)}</div>`:''}`:''}${h.vipName?`<div class="text-xs text-moss font-bold pt-1"><i class="fa-solid fa-crown mr-1"></i>Khách VIP: ${esc(h.vipName)}</div>`:''}${h.deposit?`<div class="flex justify-between text-xs text-moss"><span>Trừ deposit</span><span>−${vmoney(h.deposit)}</span></div>`:''}${h.debt?`<div class="flex justify-between text-xs text-red-700 font-bold"><span>Ghi nợ (hẹn trả ${h.dueDate?fmtDate(h.dueDate):'—'})</span><span>${vmoney(h.debt)}</span></div>`:''}<div class="flex justify-between text-wood/60 text-xs pt-1"><span>VAT 10%</span><span>${money(h.vat)}</span></div><button onclick="shareBill(${h.id})" class="mt-2 w-full bg-moss/10 text-moss py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-share-nodes mr-1"></i>Gửi / in bill</button></div></details>`
     :`<details class="bg-wood/5 rounded-xl border border-wood/15"><summary class="p-3 cursor-pointer list-none font-bold"><i class="fa-solid fa-lock mr-2 text-moss"></i>Chốt ca <span class="text-xs text-wood/50 ml-1 whitespace-nowrap">${h.time} • ${Object.keys(h.stock).length} mục kho</span></summary>
       <div class="px-3 pb-3 text-sm grid grid-cols-2 gap-x-4 gap-y-1 border-t border-wood/10 pt-2">${Object.entries(h.stock).map(([k,v])=>`<div class="flex justify-between"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></details>`).join('')+`</div></div>`;
   }).join('');
