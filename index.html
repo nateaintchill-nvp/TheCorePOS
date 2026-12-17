@@ -23,6 +23,7 @@ tailwind.config={theme:{extend:{colors:{moss:'#4A5D4E',cream:'#F4F1EA',wood:'#2C
 </script>
 <style>
 h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+html,body{touch-action:pan-x pan-y}
 button{white-space:nowrap}.item-card{white-space:normal}
 .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 @media (min-width:768px){.menu-grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}.item-card{padding:14px;min-height:96px}.item-card .nm{font-size:15px}}
@@ -118,11 +119,11 @@ WWy1JV8CEjMPiDI+q8iNCiSfAKlOLSJLlF8CUmq4HLw5gHTR3+gCQJl6ACGx87t0bRd8DUsie+P6LhzV
 <!-- MENU -->
 <section id="tab-menu" class="tab-content hidden h-full overflow-y-auto no-scrollbar p-4 md:p-10">
   <div id="menu-toprow" class="max-w-4xl mx-auto mb-3 flex items-center justify-between gap-2"><button onclick="switchTab('pos')" class="flex-shrink-0 px-3 py-2 rounded-full bg-white border border-wood/20 font-bold text-sm active:scale-95 transition"><i class="fa-solid fa-arrow-left mr-1"></i>Bán hàng</button><button onclick="openMenuItemModal()" class="flex-shrink-0 px-4 py-2 rounded-full bg-moss text-cream font-bold text-sm active:scale-95 transition"><i class="fa-solid fa-plus mr-1.5"></i>Món mới</button></div>
-  <div id="menu-admin-bar" class="hidden max-w-4xl mx-auto mb-3 items-center justify-between gap-2 bg-moss/10 text-moss rounded-xl px-3 py-2 text-xs font-bold"><span><i class="fa-solid fa-user-shield mr-1.5"></i>Chế độ chủ quán: chạm bút để sửa, thùng rác để xóa</span><span class="flex-shrink-0 flex items-center gap-3"><button onclick="setLocalMenu(true)" class="underline">Xem menu −20%</button><button onclick="logoutAdmin()" class="underline">Đăng xuất</button></span></div>
+  <div id="menu-admin-bar" class="hidden max-w-4xl mx-auto mb-3 items-center justify-between gap-2 flex-wrap bg-moss/10 text-moss rounded-xl px-3 py-2 text-xs font-bold"><span><i class="fa-solid fa-user-shield mr-1.5"></i>Chế độ chủ quán: chạm bút để sửa, thùng rác để xóa, nhấn giữ tên mục để di chuyển</span><span class="flex-shrink-0 flex items-center gap-3"><button onclick="openCatModal()" class="bg-moss text-cream rounded-full px-3 py-1.5 no-underline"><i class="fa-solid fa-folder-plus mr-1"></i>Thêm mục</button><button onclick="setLocalMenu(true)" class="underline">Xem menu −20%</button><button onclick="setLocalMenu(30)" class="underline">VIP −30%</button><button onclick="logoutAdmin()" class="underline">Đăng xuất</button></span></div>
   <div class="max-w-4xl mx-auto bg-white p-6 md:p-10 rounded-2xl shadow-lg border border-wood/10">
     <div id="menu-head" onclick="menuSecretTap()" class="text-center mb-8 pb-2 select-none cursor-pointer" style="touch-action:manipulation">
       <h1 class="text-2xl font-extrabold text-moss tracking-[.25em]">THE CORE</h1>
-      <p class="text-wood/60 text-sm mt-1">Speak Easy Bar</p>
+      <p onclick="event.stopPropagation();vipSecretTap()" class="text-wood/60 text-sm mt-1 inline-block px-2 py-1 cursor-pointer select-none">Speak Easy Bar</p>
       <p class="text-wood/50 mt-1 whitespace-nowrap" style="font-size:clamp(9px,3.6vw,12px)">Analog Sound • Crafted Spirits • Unhurried Vibes</p>
       <p id="local-menu-badge" class="hidden mt-3 bg-moss text-cream rounded-full px-4 py-1.5 text-xs font-extrabold tracking-wide"><i class="fa-solid fa-heart mr-1.5"></i>ƯU ĐÃI BẠN BÈ ĐỊA PHƯƠNG • GIẢM 20%</p>
     </div>
@@ -157,6 +158,7 @@ WWy1JV8CEjMPiDI+q8iNCiSfAKlOLSJLlF8CUmq4HLw5gHTR3+gCQJl6ACGx87t0bRd8DUsie+P6LhzV
       </div>
     </div>
     <div class="mb-3"><button id="hist-vip-btn" onclick="histVipOnly=!histVipOnly;renderHistoryTab()" class="px-3 py-1.5 rounded-full text-xs font-bold border border-wood/20 bg-white text-wood/70"><i class="fa-solid fa-crown mr-1"></i>Chỉ giao dịch khách VIP (deposit, nợ)</button></div>
+    <div id="month-card" class="mb-4"></div>
     <div class="space-y-3" id="history-list"></div>
     <div id="history-empty" class="py-16 text-center text-wood/40 font-medium bg-white rounded-2xl border-2 border-dashed border-wood/20">
       <i class="fa-solid fa-folder-open text-5xl mb-3 text-wood/20"></i><p>Chưa có giao dịch, kiểm kê hoặc ghi chú khách VIP nào.</p>
@@ -315,6 +317,38 @@ elyaD+0J8O9EkcO9hpGk2pcfxGO4K5/SnftJeA/Enwt8eXniPwvqmqW/hrxKksEiQ3D7Ynf5pbZhnGx8
   </div>
 </div>
 
+<!-- Thêm mục menu -->
+<div id="cat-modal" class="fixed inset-0 bg-wood/80 backdrop-blur-sm hidden z-50 justify-center items-center p-3">
+  <div class="bg-cream rounded-3xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden" style="max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)">
+    <div class="bg-moss px-4 py-3 text-center flex-shrink-0"><h3 class="text-lg font-extrabold text-cream">Thêm mục menu</h3></div>
+    <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-3">
+      <div><label for="mc-name" class="block text-xs font-bold mb-1">Tên mục</label><input id="mc-name" maxlength="40" autocomplete="off" class="w-full bg-white border border-wood/20 rounded-xl px-3 py-2.5 text-base font-medium" placeholder="VD: Wine, Hookah, Combo"></div>
+      <div><label for="mc-sub" class="block text-xs font-bold mb-1">Mô tả ngắn (không bắt buộc)</label><input id="mc-sub" maxlength="80" autocomplete="off" class="w-full bg-white border border-wood/20 rounded-xl px-3 py-2.5 text-base font-medium" placeholder="VD: Vang đỏ • Vang trắng"></div>
+      <label class="flex items-start gap-3 bg-white rounded-xl border border-wood/15 p-3 cursor-pointer"><input id="mc-drink" type="checkbox" checked class="w-5 h-5 mt-0.5 accent-[#4A5D4E]"><span class="text-sm font-semibold">Mục đồ uống<span class="block text-xs font-medium text-wood/55">Bỏ chọn nếu là đồ ăn, món nhắm: sẽ không tính vào số ly ở Lịch sử.</span></span></label>
+    </div>
+    <div class="flex gap-3 p-4 border-t border-wood/15 bg-cream flex-shrink-0">
+      <button onclick="closeCatModal()" class="flex-1 py-3 rounded-xl font-bold bg-wood/10">Hủy</button>
+      <button onclick="saveCat()" class="flex-1 py-3 rounded-xl font-bold text-cream bg-moss">Thêm mục</button>
+    </div>
+  </div>
+</div>
+
+<!-- Di chuyển mục -->
+<div id="catmove-modal" class="fixed inset-0 bg-wood/80 backdrop-blur-sm hidden z-50 justify-center items-center p-3">
+  <div class="bg-cream rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden">
+    <div class="bg-moss px-4 py-3 text-center"><h3 class="text-lg font-extrabold text-cream"><i class="fa-solid fa-arrows-up-down mr-2"></i>Di chuyển mục</h3></div>
+    <div class="p-5 text-center">
+      <p id="cm-name" class="font-extrabold text-moss text-xl"></p>
+      <p id="cm-pos" class="text-xs text-wood/60 mb-4"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="cm-up" onclick="moveCat(-1)" class="py-3 rounded-xl font-bold bg-white border-2 border-moss text-moss active:scale-95 transition disabled:opacity-30"><i class="fa-solid fa-arrow-up mr-2"></i>Lên trên</button>
+        <button id="cm-down" onclick="moveCat(1)" class="py-3 rounded-xl font-bold bg-white border-2 border-moss text-moss active:scale-95 transition disabled:opacity-30"><i class="fa-solid fa-arrow-down mr-2"></i>Xuống dưới</button>
+      </div>
+    </div>
+    <div class="p-4 border-t border-wood/15"><button onclick="closeCatMove()" class="w-full py-3 rounded-xl font-bold text-cream bg-moss">Xong</button></div>
+  </div>
+</div>
+
 <!-- Chủ quán xác nhận -->
 <div id="auth-modal" class="fixed inset-0 bg-wood/80 backdrop-blur-sm hidden z-[65] justify-center items-center p-3">
   <div class="bg-cream rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden">
@@ -422,7 +456,7 @@ const TABLES=['Bàn 1','Bàn 2','Bàn 3','Bàn 4','Bàn 5','B1','B2','B3','Barte
 const VAT=0.1; let KEY='',SESSION=null;
 // Dán URL Firebase Realtime Database vào đây để đồng bộ nhiều thiết bị, ví dụ: 'https://ten-du-an-default-rtdb.firebaseio.com'
 const CLOUD_DEFAULT='';let CLOUD_URL=CLOUD_DEFAULT;try{CLOUD_URL=localStorage.getItem('thecore_cloud_url')||CLOUD_DEFAULT}catch(e){}
-const State={activeTable:TABLES[0],carts:{},history:[],cat:'Tất cả',stock:{},stockItems:{},discounts:{},tabTs:{},stockTs:0,menuOv:{},vips:{},vipLog:[],tableVip:{},tableNote:{},events:[],admin:null};
+const State={activeTable:TABLES[0],carts:{},history:[],cat:'Tất cả',stock:{},stockItems:{},discounts:{},tabTs:{},stockTs:0,menuOv:{},menuCats:{},menuOrder:null,vips:{},vipLog:[],tableVip:{},tableNote:{},events:[],admin:null};
 const DISCOUNTS=[0,5,10,15,20,30,40,50,100];
 TABLES.forEach(t=>State.carts[t]=[]);
 
@@ -433,9 +467,9 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const fmtDate=d=>d.split('-').reverse().join('/');
 const fmtName=n=>{const m=n.match(/^(.+?)(?: — |\s(?=\())(.+)$/);return m?`${esc(m[1])}<span class="block text-[11px] font-semibold text-wood/55">${esc(m[2])}</span>`:esc(n)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const snap=()=>({carts:State.carts,history:State.history,stock:State.stock,stockItems:State.stockItems,menuOv:State.menuOv,vips:State.vips,vipLog:State.vipLog,tableVip:State.tableVip,tableNote:State.tableNote,events:State.events,admin:State.admin,discounts:State.discounts,updatedAt:State.updatedAt||0,clearedAt:State.clearedAt||0,tabTs:State.tabTs,stockTs:State.stockTs});
+const snap=()=>({carts:State.carts,history:State.history,stock:State.stock,stockItems:State.stockItems,menuOv:State.menuOv,menuCats:State.menuCats,menuOrder:State.menuOrder,vips:State.vips,vipLog:State.vipLog,tableVip:State.tableVip,tableNote:State.tableNote,events:State.events,admin:State.admin,discounts:State.discounts,updatedAt:State.updatedAt||0,clearedAt:State.clearedAt||0,tabTs:State.tabTs,stockTs:State.stockTs});
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}}
-function applySnap(d){TABLES.forEach(t=>State.carts[t]=(d.carts&&d.carts[t])||[]);State.history=d.history||[];State.stock=d.stock||{};State.stockItems=d.stockItems||{};State.menuOv=d.menuOv||{};State.vips=d.vips||{};State.vipLog=d.vipLog||[];State.tableVip=d.tableVip||{};State.tableNote=d.tableNote||{};State.events=d.events||[];State.admin=d.admin||null;rebuildMenu();State.discounts=d.discounts||{};State.updatedAt=d.updatedAt||0;State.clearedAt=d.clearedAt||0;State.tabTs=d.tabTs||{};State.stockTs=d.stockTs||0;primeSig()}
+function applySnap(d){TABLES.forEach(t=>State.carts[t]=(d.carts&&d.carts[t])||[]);State.history=d.history||[];State.stock=d.stock||{};State.stockItems=d.stockItems||{};State.menuOv=d.menuOv||{};State.menuCats=d.menuCats||{};State.menuOrder=d.menuOrder||null;State.vips=d.vips||{};State.vipLog=d.vipLog||[];State.tableVip=d.tableVip||{};State.tableNote=d.tableNote||{};State.events=d.events||[];State.admin=d.admin||null;rebuildMenu();State.discounts=d.discounts||{};State.updatedAt=d.updatedAt||0;State.clearedAt=d.clearedAt||0;State.tabTs=d.tabTs||{};State.stockTs=d.stockTs||0;primeSig()}
 let lastSig={};
 const stockSig=()=>JSON.stringify([State.stock,State.stockItems]);
 const sigOf=t=>JSON.stringify([State.carts[t],State.discounts[t]||0,State.tableVip[t]||'',State.tableNote[t]||'']);
@@ -475,7 +509,7 @@ function mergeIn(c,ts){
     if((c.stockTs||0)>State.stockTs){State.stock=c.stock||{};State.stockItems=c.stockItems||{};State.stockTs=c.stockTs;ch=true}
     if(ts>(State.updatedAt||0))State.updatedAt=ts;
   }else if(ts>(State.updatedAt||0)){TABLES.forEach(t=>State.carts[t]=(c.carts&&c.carts[t])||[]);State.stock=c.stock||{};State.stockItems=c.stockItems||{};State.discounts=c.discounts||{};State.tableVip=c.tableVip||{};State.tableNote=c.tableNote||{};State.updatedAt=ts;ch=true}
-  {let mch=false;const mo=c.menuOv||{};for(const id in mo){const l=State.menuOv[id];if(!l||(mo[id].ts||0)>(l.ts||0)){State.menuOv[id]=mo[id];mch=true}}if(mch){rebuildMenu();ch=true}
+  {let mch=false;const mo=c.menuOv||{};for(const id in mo){const l=State.menuOv[id];if(!l||(mo[id].ts||0)>(l.ts||0)){State.menuOv[id]=mo[id];mch=true}}{const mc=c.menuCats||{};for(const id in mc){const l=State.menuCats[id];if(!l||(mc[id].ts||0)>(l.ts||0)){State.menuCats[id]=mc[id];mch=true}}if(c.menuOrder&&(!State.menuOrder||(c.menuOrder.ts||0)>(State.menuOrder.ts||0))){State.menuOrder=c.menuOrder;mch=true}}if(mch){rebuildMenu();ch=true}
    const cv=c.vips||{};for(const id in cv){const l=State.vips[id];if(!l||(cv[id].ts||0)>(l.ts||0)){State.vips[id]=cv[id];ch=true}}
    const hl=new Set(State.vipLog.map(x=>x.id)),nl=(c.vipLog||[]).filter(x=>x&&x.id&&!hl.has(x.id));if(nl.length){State.vipLog=[...State.vipLog,...nl];ch=true}
    {const he=new Set(State.events.map(x=>x.id)),ne=(c.events||[]).filter(x=>x&&x.id&&!he.has(x.id));if(ne.length){State.events=[...State.events,...ne].sort((a,b)=>b.ts-a.ts).slice(0,60);ne.sort((a,b)=>a.ts-b.ts).forEach(notifyEvent);ch=true}}
@@ -511,7 +545,7 @@ function getSyncCode(){
 }
 function startApp(){
   const code=getSyncCode();SESSION={id:code};KEY='thecore_pos_v4';
-  TABLES.forEach(t=>State.carts[t]=[]);State.history=[];State.stock={};State.stockItems={};State.menuOv={};State.vips={};State.vipLog=[];State.tableVip={};State.tableNote={};State.events=[];State.admin=null;State.discounts={};State.updatedAt=0;State.clearedAt=0;State.tabTs={};State.stockTs=0;
+  TABLES.forEach(t=>State.carts[t]=[]);State.history=[];State.stock={};State.stockItems={};State.menuOv={};State.menuCats={};State.menuOrder=null;State.vips={};State.vipLog=[];State.tableVip={};State.tableNote={};State.events=[];State.admin=null;State.discounts={};State.updatedAt=0;State.clearedAt=0;State.tabTs={};State.stockTs=0;
   let has=false;try{has=!!localStorage.getItem(KEY)}catch(e){}
   if(has)load();
   else{try{for(const k of['thecore_pos_v3_'+code,'thecore_pos_v2']){const o=localStorage.getItem(k);if(o){applySnap(JSON.parse(o));persistLocal();break}}}catch(e){}}
@@ -588,12 +622,14 @@ function rebuildMenu(){
   migrateMenuOv();
   const ov=State.menuOv||{},cats=BASE_MENU.map(c=>({category:c.category,sub:c.sub,items:[]}));
   const idx=n=>{const i=cats.findIndex(c=>c.category===n);return i<0?0:i};
+  Object.values(State.menuCats||{}).filter(c=>c&&!c.del).sort((a,b)=>(a.created||0)-(b.created||0)).forEach(c=>cats.push({category:c.name,sub:c.sub||'',items:[],custom:c.id,food:!!c.food}));
   BASE_MENU.forEach((c,ci)=>c.items.forEach((it,ii)=>{
     const id=baseId(it[0]),o=ov[id];if(o&&o.del)return;
     cats[o&&o.cat!=null?idx(o.cat):ci].items.push(o?[o.name,o.price,o.desc||'',id]:[it[0],it[1],it[2]||'',id]);
   }));
   Object.values(ov).filter(o=>o&&o.id&&o.id[0]==='m'&&!o.del).sort((a,b)=>(a.created||0)-(b.created||0)).forEach(o=>cats[idx(o.cat)].items.push([o.name,o.price,o.desc||'',o.id]));
   cats.forEach(k=>{if(COCKTAIL_CATS.has(k.category))k.items.sort((x,y)=>x[1]-y[1])});
+  {const ord=(State.menuOrder&&State.menuOrder.list)||[];if(ord.length){const pos=n=>{const i=ord.indexOf(n);return i<0?1e6:i};cats.sort((a,b)=>pos(a.category)-pos(b.category))}}
   MENU_DATA.length=0;MENU_DATA.push(...cats);
 }
 function findMenuItem(id){for(const c of MENU_DATA){const it=c.items.find(x=>x[3]===id);if(it)return{it,cat:c.category}}return null}
@@ -604,9 +640,9 @@ function openMenuItemModal(id){
   if(id&&!isAdmin()){showToast('Chỉ chủ quán mới sửa được món','error');return}
   editingMenuId=id||null;const f=id?findMenuItem(id):null;
   $('mi-title').innerText=f?'Sửa món':'Món mới';
-  $('mi-cat').innerHTML=BASE_MENU.map(c=>`<option value="${esc(c.category)}">${esc(c.category)}</option>`).join('');
+  $('mi-cat').innerHTML=MENU_DATA.map(c=>`<option value="${esc(c.category)}">${esc(c.category)}</option>`).join('');
   $('mi-name').value=f?f.it[0]:'';$('mi-price').value=f?f.it[1]:'';$('mi-desc').value=f?f.it[2]:'';
-  $('mi-cat').value=f?f.cat:BASE_MENU[0].category;miPrev();
+  $('mi-cat').value=f?f.cat:MENU_DATA[0].category;miPrev();
   $('mi-del').classList.toggle('hidden',!f);
   $('menu-item-modal').classList.replace('hidden','flex');setTimeout(()=>$('mi-name').focus(),50);
 }
@@ -872,8 +908,8 @@ function renderVip(force){
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded',()=>{
   startApp();renderTableSelector();renderChips();renderPOSMenu();renderVisualMenu();renderStockInputs();updateCartUI();switchTab('pos');
-  ['payment-modal','bill-modal','export-modal','confirm-modal','menu-item-modal','vip-modal','auth-modal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)$(id).classList.replace('flex','hidden')}));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePaymentModal();closeBillModal();closeExportModal();closeConfirm();closeMenuItemModal();closeVipModal();closeAuthModal();toggleCart(false)}});
+  ['payment-modal','bill-modal','export-modal','confirm-modal','menu-item-modal','vip-modal','auth-modal','cat-modal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)$(id).classList.replace('flex','hidden')}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePaymentModal();closeBillModal();closeExportModal();closeConfirm();closeMenuItemModal();closeVipModal();closeAuthModal();closeCatModal();closeCatMove();toggleCart(false)}});
   window.addEventListener('popstate',e=>{if($('cart-panel').classList.contains('open')){toggleCart(false,true);return}switchTab((e.state&&e.state.tab)||'pos',true)});
 });
 let curTab='pos';
@@ -883,7 +919,7 @@ function switchTab(id,fromPop){
   document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.remove('bg-moss','text-cream');b.classList.add('hover:bg-wood-light')});
   $('tab-'+id).classList.remove('hidden');
   const b=$('btn-tab-'+id);b.classList.remove('hover:bg-wood-light');b.classList.add('bg-moss','text-cream');
-  if(id==='history')renderHistoryTab();if(id==='settings')renderSettings();if(id==='vip')renderVip(true);if(id!=='menu')localMenu=false;if(id==='menu')renderVisualMenu();
+  if(id==='history')renderHistoryTab();if(id==='settings')renderSettings();if(id==='vip')renderVip(true);if(id!=='menu'){localMenu=0;resetMenuZoom()};if(id==='menu')renderVisualMenu();
 }
 
 // ===== POS =====
@@ -1087,17 +1123,18 @@ function billToPayment(){closeBillModal();openPaymentModal()}
 function backToBill(){closePaymentModal();openBill()}
 
 // ===== MENU TAB =====
-let localMenu=false,secretTaps=[];const LOCAL_MENU_PCT=20;
+let localMenu=0,secretTaps=[],vipTaps=[];
 const fmtP=n=>(Math.round(n*100)/100).toLocaleString('vi-VN',{maximumFractionDigits:2});
-const priceHTML=pr=>localMenu?`<span class="whitespace-nowrap"><span class="text-wood/40 line-through font-semibold mr-1.5">${fmtP(pr)}</span><span class="text-moss">${fmtP(pr*(100-LOCAL_MENU_PCT)/100)}</span></span>`:`<span class="text-moss whitespace-nowrap">${fmtP(pr)}</span>`;
-function setLocalMenu(on){localMenu=on;renderVisualMenu();try{navigator.vibrate&&navigator.vibrate(on?[40,40,40]:40)}catch(e){}}
-function menuSecretTap(){const n=Date.now();secretTaps=secretTaps.filter(t=>n-t<5000);secretTaps.push(n);if(secretTaps.length>=5){secretTaps=[];setLocalMenu(!localMenu)}}
-function renderVisualMenu(){
+const priceHTML=pr=>localMenu?`<span class="whitespace-nowrap"><span class="text-wood/40 line-through font-semibold mr-1.5">${fmtP(pr)}</span><span class="text-moss">${fmtP(pr*(100-localMenu)/100)}</span></span>`:`<span class="text-moss whitespace-nowrap">${fmtP(pr)}</span>`;
+function setLocalMenu(on){localMenu=on===true?20:(+on||0);renderVisualMenu();try{navigator.vibrate&&navigator.vibrate(on?[40,40,40]:40)}catch(e){}}
+function menuSecretTap(){const n=Date.now();secretTaps=secretTaps.filter(t=>n-t<5000);secretTaps.push(n);if(secretTaps.length>=5){secretTaps=[];setLocalMenu(localMenu?0:20)}}
+function vipSecretTap(){const n=Date.now();vipTaps=vipTaps.filter(t=>n-t<5000);vipTaps.push(n);if(vipTaps.length>=5){vipTaps=[];setLocalMenu(localMenu===30?0:30)}}
+function renderVisualMenu(){if(menuZoom!==1&&isAdmin()&&!localMenu)resetMenuZoom();
   const adm=isAdmin()&&!localMenu,bar=$('menu-admin-bar');if(bar){bar.classList.toggle('hidden',!adm);bar.classList.toggle('flex',adm)}
   const tr=$('menu-toprow');if(tr){tr.classList.toggle('hidden',localMenu);tr.classList.toggle('flex',!localMenu)}
-  const bd=$('local-menu-badge');if(bd){bd.classList.toggle('hidden',!localMenu);bd.classList.toggle('inline-block',localMenu)}
+  const bd=$('local-menu-badge');if(bd){bd.classList.toggle('hidden',!localMenu);bd.classList.toggle('inline-block',!!localMenu);if(localMenu)bd.innerHTML=localMenu===30?'<i class="fa-solid fa-crown mr-1.5"></i>MENU KHÁCH VIP • GIẢM 30%':'<i class="fa-solid fa-heart mr-1.5"></i>ƯU ĐÃI BẠN BÈ ĐỊA PHƯƠNG • GIẢM 20%'}
   $('visual-menu-container').innerHTML=MENU_DATA.filter(c=>adm||c.items.length).map(c=>`<div class="break-inside-avoid mb-8">
-    <h3 class="font-extrabold text-moss text-lg">${esc(c.category)}</h3><p class="text-xs text-wood/50 mb-3 pb-2 border-b border-wood/15">${esc(c.sub)}</p>
+    <div class="flex items-start justify-between gap-2"><h3 data-cat="${esc(c.category)}" class="font-extrabold text-moss text-lg select-none" style="-webkit-touch-callout:none;touch-action:manipulation">${esc(c.category)}</h3>${adm&&c.custom?`<button onclick="deleteCat('${c.custom}')" aria-label="Xóa mục ${esc(c.category)}" class="w-7 h-7 rounded-lg bg-red-50 text-red-700 active:scale-95 flex-shrink-0"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}</div><p class="text-xs text-wood/50 mb-3 pb-2 border-b border-wood/15">${esc(c.sub)}</p>
     ${c.items.length?'':'<p class="text-xs text-wood/40 italic">Chưa có món</p>'}${c.items.map(it=>`<div class="mb-2.5"><div class="flex justify-between gap-3 font-bold text-sm"><span class="min-w-0">${fmtName(it[0])}</span><span class="flex items-start gap-1.5 flex-shrink-0">${priceHTML(it[1])}${adm?`<button onclick="openMenuItemModal('${it[3]}')" aria-label="Sửa ${esc(it[0])}" class="w-7 h-7 -mt-1 rounded-lg bg-wood/10 text-wood active:scale-95"><i class="fa-solid fa-pen text-xs"></i></button><button onclick="deleteMenuItem('${it[3]}')" aria-label="Xóa ${esc(it[0])}" class="w-7 h-7 -mt-1 rounded-lg bg-red-50 text-red-700 active:scale-95"><i class="fa-solid fa-trash-can text-xs"></i></button>`:''}</span></div>${it[2]?`<p class="text-xs text-wood/55 leading-snug">${esc(it[2])}</p>`:''}</div>`).join('')}</div>`).join('');
 }
 
@@ -1152,7 +1189,7 @@ function vipEventHTML(l){
   const i=vipEventInfo(l);
   return `<div class="bg-amber-50/70 rounded-xl border border-wood/15 p-3 flex justify-between gap-3"><span class="min-w-0"><span class="font-bold"><i class="fa-solid fa-crown mr-1.5 text-moss"></i>${esc(i.name)}</span> <span class="text-xs text-wood/50 ml-1 whitespace-nowrap">${esc(i.time)}</span><span class="block text-xs font-bold ${i.cls}">${esc(i.label)}</span>${i.note?`<span class="block text-xs text-wood/60">${esc(i.note)}</span>`:''}</span><b class="flex-shrink-0 ${i.cls}">${i.sign}${i.amt}</b></div>`;
 }
-function renderHistoryTab(){
+function renderHistoryTab(){renderMonthStats();
   const orders=State.history.filter(h=>h.type==='order');
   $('history-total-revenue').innerText='Thu: '+money(orders.reduce((a,h)=>a+h.total,0));
   const items=[...(histVipOnly?[]:State.history.map(h=>({...h,_k:h.id}))),...vipEvents()].sort((a,b)=>b._k-a._k);
@@ -1169,6 +1206,125 @@ function renderHistoryTab(){
     :`<details class="bg-wood/5 rounded-xl border border-wood/15"><summary class="p-3 cursor-pointer list-none font-bold"><i class="fa-solid fa-lock mr-2 text-moss"></i>Chốt ca <span class="text-xs text-wood/50 ml-1 whitespace-nowrap">${h.time} • ${Object.keys(h.stock).length} mục kho</span></summary>
       <div class="px-3 pb-3 text-sm grid grid-cols-2 gap-x-4 gap-y-1 border-t border-wood/10 pt-2">${Object.entries(h.stock).map(([k,v])=>`<div class="flex justify-between"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></details>`).join('')+`</div></div>`;
   }).join('');
+}
+
+// ===== MỤC MENU (chủ quán) =====
+function openCatModal(){
+  if(!isAdmin())return showToast('Chỉ chủ quán mới thêm được mục','error');
+  $('mc-name').value='';$('mc-sub').value='';$('mc-drink').checked=true;
+  $('cat-modal').classList.replace('hidden','flex');setTimeout(()=>$('mc-name').focus(),50);
+}
+function closeCatModal(){$('cat-modal').classList.replace('flex','hidden')}
+function saveCat(){
+  if(!isAdmin()){closeCatModal();return showToast('Chỉ chủ quán mới thêm được mục','error')}
+  const name=$('mc-name').value.replace(/[<>"\\]/g,'').trim().replace(/\s+/g,' '),sub=$('mc-sub').value.trim();
+  if(!name)return showToast('Nhập tên mục','error');
+  if(MENU_DATA.some(c=>nameKey(c.category)===nameKey(name)))return showToast('Mục này đã có trong menu','error');
+  const id='c'+Date.now()+Math.random().toString(36).slice(2,5);
+  State.menuCats[id]={id,name,sub,food:!$('mc-drink').checked,ts:Date.now(),created:Date.now()};
+  rebuildMenu();renderChips();renderPOSMenu();renderVisualMenu();save();closeCatModal();
+  showToast('Đã thêm mục '+name+'. Dùng "Món mới" để thêm món vào mục.');
+}
+function deleteCat(id){
+  if(!isAdmin())return showToast('Chỉ chủ quán mới xóa được mục','error');
+  const c=State.menuCats[id];if(!c||c.del)return;
+  const k=MENU_DATA.find(x=>x.custom===id);
+  if(k&&k.items.length)return showToast('Mục còn '+k.items.length+' món, hãy xóa hoặc chuyển món sang mục khác trước','error');
+  askConfirm(`Xóa mục "${c.name}" khỏi menu?`,()=>{
+    State.menuCats[id]={...c,del:true,ts:Date.now()};if(State.cat===c.name)State.cat='Tất cả';
+    rebuildMenu();renderChips();renderPOSMenu();renderVisualMenu();save();showToast('Đã xóa mục');
+  },'Xóa mục');
+}
+
+// ===== ZOOM MENU KHÁCH (2 ngón tay) =====
+let menuZoom=1,pinching=false;
+function resetMenuZoom(){menuZoom=1;const b=$('visual-menu-container');if(b)b.style.zoom=''}
+(function(){
+  const sec=$('tab-menu'),box=$('visual-menu-container');let d0=0,z0=1,on=false;
+  const canZoom=()=>!isAdmin()||!!localMenu;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  sec.style.touchAction='pan-x pan-y';
+  sec.addEventListener('touchstart',e=>{
+    if(e.touches.length===2&&canZoom()){on=pinching=true;d0=dist(e.touches)||1;z0=menuZoom}else if(e.touches.length!==2)on=false;
+  },{passive:true});
+  sec.addEventListener('touchmove',e=>{
+    if(!on||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();
+    const z=Math.min(3,Math.max(1,z0*dist(e.touches)/d0)),r=z/menuZoom;if(Math.abs(r-1)<0.003)return;
+    const cy=(e.touches[0].clientY+e.touches[1].clientY)/2,fy=cy-box.getBoundingClientRect().top;
+    menuZoom=z;box.style.zoom=z===1?'':z;
+    sec.scrollTop+=box.getBoundingClientRect().top-(cy-fy*r);
+  },{passive:false});
+  const end=e=>{if(e.touches.length<2)on=false;if(e.touches.length===0)setTimeout(()=>{pinching=false},50)};
+  sec.addEventListener('touchend',end,{passive:true});sec.addEventListener('touchcancel',end,{passive:true});
+  ['gesturestart','gesturechange'].forEach(k=>sec.addEventListener(k,e=>{if(canZoom())e.preventDefault()}));
+})();
+
+// Chặn zoom ở mọi mục khác ngoài Menu khách (Safari iOS bỏ qua user-scalable=no)
+(function(){
+  const menuZoomOk=()=>curTab==='menu'&&(!isAdmin()||!!localMenu);
+  ['gesturestart','gesturechange','gestureend'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!menuZoomOk()&&e.cancelable)e.preventDefault()},{passive:false});
+  document.addEventListener('wheel',e=>{if(e.ctrlKey&&!menuZoomOk())e.preventDefault()},{passive:false});
+})();
+
+// ===== DI CHUYỂN MỤC (nhấn giữ tên mục) =====
+let cmName=null;
+function openCatMove(name){
+  if(localMenu||pinching)return;
+  if(!isAdmin())return showToast('Đăng nhập chủ quán để sắp xếp mục menu','error');
+  cmName=name;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+  refreshCatMove();$('catmove-modal').classList.replace('hidden','flex');
+}
+function closeCatMove(){cmName=null;$('catmove-modal').classList.replace('flex','hidden')}
+function refreshCatMove(){
+  const names=MENU_DATA.map(c=>c.category),i=names.indexOf(cmName);
+  if(i<0)return closeCatMove();
+  $('cm-name').textContent=cmName;$('cm-pos').textContent='Vị trí '+(i+1)+'/'+names.length;
+  $('cm-up').disabled=i===0;$('cm-down').disabled=i===names.length-1;
+}
+function moveCat(dir){
+  if(!isAdmin()){closeCatMove();return showToast('Chỉ chủ quán mới sắp xếp được mục','error')}
+  const names=MENU_DATA.map(c=>c.category),i=names.indexOf(cmName),j=i+dir;
+  if(i<0||j<0||j>=names.length)return;
+  [names[i],names[j]]=[names[j],names[i]];
+  State.menuOrder={ts:Date.now(),list:names};
+  rebuildMenu();renderChips();renderPOSMenu();renderVisualMenu();save();refreshCatMove();
+}
+(function(){
+  const c=$('visual-menu-container');let t=null,x0=0,y0=0;const stop=()=>{clearTimeout(t);t=null};
+  c.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-cat]');if(!h)return;stop();x0=e.clientX;y0=e.clientY;const n=h.dataset.cat;t=setTimeout(()=>{t=null;openCatMove(n)},550)});
+  c.addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10))stop()});
+  ['pointerup','pointercancel','pointerleave'].forEach(k=>c.addEventListener(k,stop));
+  c.addEventListener('contextmenu',e=>{if(e.target.closest('[data-cat]'))e.preventDefault()});
+})();
+
+// ===== SỐ LY THEO THÁNG =====
+let monthSel=today().slice(0,7);
+function monthShift(d){let[y,m]=monthSel.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}monthSel=y+'-'+String(m).padStart(2,'0');renderMonthStats()}
+function monthStats(ym){
+  const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate(),food=new Set();
+  MENU_DATA.forEach(c=>{if(c.food||c.category==='Finger Foods')c.items.forEach(it=>food.add(nameKey(it[0])))});
+  const days=Array.from({length:n},()=>({ly:0,chai:0,food:0}));
+  State.history.forEach(h=>{
+    if(h.type!=='order'||!h.date||h.date.slice(0,7)!==ym)return;
+    const d=days[+h.date.slice(8,10)-1];if(!d)return;
+    h.items.forEach(x=>{const k=nameKey(x.name),q=+x.qty||0;if(food.has(k))d.food+=q;else if(/ — chai$/.test(k))d.chai+=q;else d.ly+=q});
+  });
+  return{y,m,n,days};
+}
+function renderMonthStats(){
+  const el=$('month-card');if(!el)return;
+  const s=monthStats(monthSel),tot=s.days.reduce((a,d)=>({ly:a.ly+d.ly,chai:a.chai+d.chai,food:a.food+d.food}),{ly:0,chai:0,food:0});
+  const lead=(new Date(s.y,s.m-1,1).getDay()+6)%7,td=today();
+  const cells=['T2','T3','T4','T5','T6','T7','CN'].map(w=>`<div class="text-[10px] font-bold text-wood/40 text-center">${w}</div>`).join('')+'<div></div>'.repeat(lead)+
+    s.days.map((d,i)=>{const ds=monthSel+'-'+String(i+1).padStart(2,'0');return `<div class="rounded-lg py-1 text-center ${d.ly?'bg-moss/15':'bg-cream/60'} ${ds===td?'ring-2 ring-wood':''}"><div class="text-[10px] font-semibold text-wood/50">${i+1}</div><div class="font-extrabold text-sm ${d.ly?'text-moss':'text-wood/25'}">${d.ly}</div></div>`}).join('');
+  el.innerHTML=`<div class="bg-white rounded-2xl border border-wood/10 shadow-sm p-3">
+    <div class="flex items-center justify-between gap-2"><button onclick="monthShift(-1)" aria-label="Tháng trước" class="w-10 h-10 rounded-full bg-cream active:scale-95"><i class="fa-solid fa-chevron-left"></i></button>
+    <div class="text-center"><p class="font-extrabold text-moss">Số ly tháng ${s.m}/${s.y}</p><p class="text-xs text-wood/50">Ngày 1 – ${s.n}</p></div>
+    <button onclick="monthShift(1)" aria-label="Tháng sau" class="w-10 h-10 rounded-full bg-cream active:scale-95"><i class="fa-solid fa-chevron-right"></i></button></div>
+    <p class="text-center mt-2"><span class="text-3xl font-extrabold text-moss">${tot.ly}</span> <span class="font-bold text-wood/70">ly đã order</span></p>
+    <p class="text-center text-xs text-wood/50">Chưa tính: ${tot.chai} chai • ${tot.food} món nhắm/đồ ăn</p>
+    <div class="grid grid-cols-7 gap-1 mt-3">${cells}</div></div>`;
 }
 
 // ===== XUẤT PDF =====
